@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "confirmed": true,
+  "language": "id",
+  "template": "ats-classic",
+  "paper": "Legal",
+  "maxPages": 1,
+  "name": "Pelamar Contoh",
+  "title": "Backend Developer",
+  "contact": { "email": "sample@example.org", "location": "Kota Contoh" },
+  "summary": "Mengembangkan dan menguji API untuk aplikasi pelaporan berbasis web. Terbiasa menuliskan skenario pengujian dan mendokumentasikan perubahan antarmuka.",
+  "experience": [{ "title": "Magang Pengembangan Perangkat Lunak", "organization": "Organisasi Contoh", "period": "2025", "bullets": ["Menguji validasi data masukan pada API pelaporan dan mendokumentasikan hasil pengujian.", "Menyiapkan kueri PostgreSQL untuk memeriksa data hasil uji."] }],
+  "education": [{ "title": "Sarjana Informatika", "organization": "Universitas Contoh", "period": "2022–2026" }],
+  "projects": [{ "id": "p1", "title": "Sistem Pelaporan Fasilitas", "period": "2025", "contribution": "Mengimplementasikan endpoint pembuatan dan pencarian laporan.", "technologies": ["Go", "PostgreSQL"] }],
+  "skills": [{ "label": "Backend", "items": ["Go", "REST API"] }, { "label": "Basis data", "items": ["PostgreSQL"] }]
+}
