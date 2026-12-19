@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { routeSource, shortlist, approveProject, checkText } from '../skills/cv-creator/scripts/discovery.mjs';
+import { routeSource, shortlist, approveProject, checkText } from '../scripts/discovery.mjs';
 
 test('scope read-only and graceful fallback', () => {
   const caps = { githubRead: true, safePageRead: true };
@@ -29,6 +29,10 @@ test('approve only confirmed CV wording with separate private disclosure', () =>
   const wording = {title:'Sistem pelaporan', contribution:'Menguji API', technologies:['Go']};
   const d = {id:'p1', destinations:['cv'], confirmed:true, privateSource:true, disclosureApproved:false, wording};
   assert.equal(approveProject(d), null);
+  const {privateSource,...unclassified}=d;
+  assert.equal(approveProject(unclassified), null);
+  assert.equal(approveProject({...d, privateSource:false, wording:{...wording,title:'example-team/reporting'}}), null);
+  assert.equal(approveProject({...d, privateSource:false, wording:{...wording,contribution:'Merged PR #39.'}}), null);
   const ok = {...d, disclosureApproved:true};
   assert.equal(approveProject({...ok, destinations:['portfolio']}), null);
   assert.equal(approveProject({...ok, id:'https://example.org'}), null);

@@ -25,9 +25,18 @@ const skill=join(portable,'skills',name);
 await mkdir(out,{recursive:true});
 await mkdir(portable); // Refuse to overwrite an existing build.
 await mkdir(dirname(skill));
-await cp(join(root,'skills',name),skill,{recursive:true,errorOnExist:true,force:false});
-for(const file of ['install.mjs','README.md','LICENSE']) await cp(join(root,file),join(portable,file));
-await cp(join(root,'examples'),join(portable,'examples'),{recursive:true});
+async function copyReleaseFile(from, to) {
+  if(!(await lstat(from)).isFile()) throw new Error('Expected a regular release file');
+  await mkdir(dirname(to),{recursive:true});
+  await cp(from,to,{errorOnExist:true,force:false});
+}
+for (const file of ['SKILL.md','references/export.md','references/industry.md','references/project-discovery.md']) {
+  await copyReleaseFile(join(root,'skills',name,file),join(skill,file));
+}
+for (const file of ['cv.mjs','documents.mjs','discovery.mjs','model.mjs']) {
+  await copyReleaseFile(join(root,'scripts',file),join(skill,'scripts',file));
+}
+for(const file of ['install.mjs','README.md','LICENSE','examples/backend-id.json']) await copyReleaseFile(join(root,file),join(portable,file));
 
 const {packages}=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
 for(const [path,pkg] of Object.entries(packages)) {
@@ -65,6 +74,17 @@ for(const host of ['claude','codex','agy']) {
     await writeJson(join(hostRoot,'.agents','plugins','marketplace.json'),{name:'cv-creator-local',plugins:[{name,source:{source:'local',path:'./plugins/cv-creator'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]});
   } else await writeJson(join(plugin,'plugin.json'),{$schema:'https://antigravity.google/schemas/v1/plugin.json',name,displayName:'CV Creator',version,description});
 }
+// One prebuilt Git tree for all native hosts; the portable installer uses the same bundle.
+const github=join(out,'github');
+await cp(portable,github,{recursive:true,errorOnExist:true,force:false});
+// Preserve packaged bytes across Git checkouts so the installer can verify its inventory.
+await writeFile(join(github,'.gitattributes'),'* -text\n',{flag:'wx'});
+const marketplaceName='cv-creator-marketplace';
+await writeJson(join(github,'.claude-plugin','plugin.json'),{name,version,description,author:{name:'CV Creator contributors'}});
+await writeJson(join(github,'.claude-plugin','marketplace.json'),{name:marketplaceName,owner:{name:'CV Creator'},metadata:{description},plugins:[{name,source:'./',description,version}]});
+await writeJson(join(github,'.codex-plugin','plugin.json'),{name,version,description,skills:'./skills/'});
+await writeJson(join(github,'.agents','plugins','marketplace.json'),{name:marketplaceName,plugins:[{name,source:{source:'local',path:'./'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]});
+await writeJson(join(github,'plugin.json'),{$schema:'https://antigravity.google/schemas/v1/plugin.json',name,displayName:'CV Creator',version,description});
 const archive={};
 await walk(portable,async path=>{archive[rel(portable,path)]=new Uint8Array(await readFile(path));},path=>{archive[rel(portable,path)+'/']=new Uint8Array();});
 const zip=zipSync(archive,{level:6});

@@ -116,6 +116,7 @@ async function main() {
   try {
     if(await lstatOrNull(journal)) throw new Error('RECOVERY_REQUIRED');
     const next=await inventory(state);
+    if(opts.action!=='uninstall' && !(await lstatOrNull(join(source,'scripts','cv.mjs')))?.isFile()) throw new Error('BUILD_PACKAGE_FIRST: run from dist/portable or an extracted release ZIP');
     const sourceHash=opts.action==='uninstall'?null:await digest(source);
     if(sourceHash) {
       const manifest=join(base,'inventory.json');
