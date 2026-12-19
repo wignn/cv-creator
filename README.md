@@ -12,7 +12,7 @@ Install from the prebuilt [`install` branch](https://github.com/wignn/cv-creator
 
 ### Claude Code: add the marketplace, then install the plugin
 
-Start Claude Code from the cloned directory and run:
+In any Claude Code session, run:
 
 ```text
 /plugin marketplace add https://github.com/wignn/cv-creator.git#install
@@ -26,13 +26,12 @@ claude plugin marketplace add "https://github.com/wignn/cv-creator.git#install"
 claude plugin install cv-creator@cv-creator-marketplace
 ```
 
-Start a new Claude Code session and run `/cv-creator:cv-creator`. To validate the package without installing it, run `claude plugin validate --strict ./dist/claude`.
+Start a new Claude Code session and run `/cv-creator:cv-creator`.
 
 ### Antigravity CLI (`agy`): install the plugin
 
 ```sh
-agy plugin validate --strict ./dist/agy
-agy plugin install ./dist/agy
+agy plugin install https://github.com/wignn/cv-creator/tree/install
 agy plugin list
 ```
 
@@ -41,8 +40,8 @@ Start a new Antigravity session and select `cv-creator` from the skill menu or a
 ### Codex CLI: add the marketplace, then install the plugin
 
 ```sh
-codex plugin marketplace add ./dist/codex
-codex plugin add cv-creator@cv-creator-local
+codex plugin marketplace add https://github.com/wignn/cv-creator.git --ref install
+codex plugin add cv-creator@cv-creator-marketplace
 ```
 
 Start a new Codex session and select the skill through `/skills` or the `$` picker.
