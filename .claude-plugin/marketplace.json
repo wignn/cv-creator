@@ -1,0 +1,17 @@
+{
+  "name": "cv-creator-marketplace",
+  "owner": {
+    "name": "CV Creator"
+  },
+  "metadata": {
+    "description": "Create and tailor professional, link-free CVs in Indonesian or English."
+  },
+  "plugins": [
+    {
+      "name": "cv-creator",
+      "source": "./",
+      "description": "Create and tailor professional, link-free CVs in Indonesian or English.",
+      "version": "0.1.0"
+    }
+  ]
+}
