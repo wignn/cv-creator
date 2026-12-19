@@ -48,24 +48,24 @@ Start a new Codex session and select the skill through `/skills` or the `$` pick
 
 ### OpenCode, OpenCode 2, and other Agent Skills hosts
 
-Use the portable package instead of a native plugin. The following command installs into the project where you want to use the skill, which can be different from the cloned repository. Replace `<path-to-project>` with an existing directory:
+Download and extract the [prebuilt install branch ZIP](https://github.com/wignn/cv-creator/archive/refs/heads/install.zip). Open a terminal in the extracted `cv-creator-install` folder. Replace `<path-to-project>` with the existing project where you want to use the skill:
 
 ```sh
-node dist/portable/install.mjs install --target opencode --scope project --root "<path-to-project>" --apply
+node install.mjs install --target opencode --scope project --root "<path-to-project>" --apply
 ```
 
 Use `--target opencode2` for `opencode2`. Start the agent in the target project and ask it to use `cv-creator`. OpenCode discovery and activation have not been tested in a live session. Gemini CLI and local VS Code Copilot sessions are additional portable targets, not verified integrations.
 
 ## Portable installation options
 
-The build also creates `dist/cv-creator-0.1.0.zip` and its SHA-256 checksum. If you extract this **generated** ZIP, use `node install.mjs` instead of `node dist/portable/install.mjs` in the examples below. To see the destinations without changing any files, omit `--apply`:
+Run these commands from the extracted install branch ZIP. To see the destinations without changing any files, omit `--apply`:
 
 ```sh
-node dist/portable/install.mjs install --target all --scope project --root "<path-to-project>"
-node dist/portable/install.mjs install --target all --scope project --root "<path-to-project>" --apply
+node install.mjs install --target all --scope project --root "<path-to-project>"
+node install.mjs install --target all --scope project --root "<path-to-project>" --apply
 ```
 
-Use `--scope user` without `--root` to install under your home directory. `--target all` installs two copies, under `.claude/skills/cv-creator` and `.agents/skills/cv-creator`. Hosts that share `.agents/skills` can see the same copy. Choose either the native or portable route for each host to avoid duplicate skills. For manual installation, copy the entire generated `dist/portable/skills/cv-creator` folder, including its dependencies, into the skill directory your host reads.
+Use `--scope user` without `--root` to install under your home directory. `--target all` installs two copies, under `.claude/skills/cv-creator` and `.agents/skills/cv-creator`. Hosts that share `.agents/skills` can see the same copy. Choose either the native or portable route for each host to avoid duplicate skills. For manual installation, copy the entire `skills/cv-creator` folder from the extracted install ZIP, including its dependencies, into the skill directory your host reads.
 
 For portable installs, replace `install` with `doctor`, `update`, or `uninstall`, using the same target and scope. Updates and uninstalls need `--apply`. The installer refuses to overwrite unmanaged or locally modified copies. A failed transaction that reports `RECOVERY_REQUIRED` needs manual recovery: inspect the journal and backups under `.cv-creator/installer/` before retrying. Keep your CVs outside the installation directory.
 
@@ -79,16 +79,25 @@ After loading the skill, try:
 
 ### Export without an AI session
 
-From the cloned repository, after building:
+From the extracted install ZIP:
 
 ```sh
 mkdir cv-output
-node dist/portable/skills/cv-creator/scripts/cv.mjs preview examples/backend-id.json
-node dist/portable/skills/cv-creator/scripts/cv.mjs export examples/backend-id.json cv-output cv-backend-v01
-node dist/portable/skills/cv-creator/scripts/cv.mjs check cv-output/cv-backend-v01.pdf
+node skills/cv-creator/scripts/cv.mjs preview examples/backend-id.json
+node skills/cv-creator/scripts/cv.mjs export examples/backend-id.json cv-output cv-backend-v01
+node skills/cv-creator/scripts/cv.mjs check cv-output/cv-backend-v01.pdf
 ```
 
 The example uses synthetic data. Replace it with your approved draft JSON when you are ready. See the [input format and export guide](skills/cv-creator/references/export.md). The exporter will not overwrite existing files. PDF export requires characters covered by the bundled font; Word pagination may vary by application and installed fonts.
+
+## Build and publish
+
+For maintainers only. Build from a source checkout with `npm ci --ignore-scripts`, `npm test`, and `npm run build`. If `dist/` already contains a build, pass a fresh output directory with `node packaging/build.mjs <output-dir>`. The build creates:
+
+- `dist/github/`, the prebuilt root for the GitHub `install` branch. Use a clean distribution branch and publish only the **contents** of this directory at its root. Include `.gitattributes`, `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`, and the generated `skills/cv-creator/node_modules/` directory. Check that Git did not ignore any packaged dependencies. Do not copy the source checkout or commit `dist/` to `main`.
+- `dist/claude/`, `dist/codex/`, and `dist/agy/` for local native testing; `dist/cv-creator-0.1.0.zip` and its checksum for optional release uploads.
+
+Smoke-test the prebuilt directory with `claude plugin validate --strict ./dist/github` and `agy plugin validate --strict ./dist/github`. After publishing, verify the GitHub commands above in clean profiles. A successful local build does not mean the remote installation branch is live yet.
 
 ## Tests and license
 
