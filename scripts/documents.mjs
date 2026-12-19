@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { readFile, realpath, stat, open, unlink } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative, isAbsolute, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, HeadingLevel } from 'docx';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -32,7 +33,11 @@ function docxInfo(bytes) {
       for (const node of nodes) for (const [key, value] of Object.entries(node)) {
         const tag=key.split(':').at(-1);
         if (key === ':@') {
-          if (Object.entries(value).some(([attr, v]) => /(?:^|:)TargetMode$/i.test(attr) && /^external$/i.test(v))) flags.add('LINK_RELATIONSHIP');
+          for (const [attr,v] of Object.entries(value)) {
+            const field=attr.replace(/^@_/, '').split(':').at(-1);
+            if (field==='TargetMode' && /^external$/i.test(v)) flags.add('LINK_RELATIONSHIP');
+            if (['descr','title','tooltip','alt'].includes(field) && typeof v==='string') values.push(v);
+          }
         } else if (key === '#text') {
           if (inValue && paragraph) paragraph.push(value);
           else if (name.startsWith('docProps/')) values.push(value);
@@ -73,6 +78,9 @@ async function pdfInfo(bytes, thorough) {
       for (const [key,value] of Object.entries(info)) if (typeof value==='string' && !['PDFFormatVersion'].includes(key)) values.push(value);
       if (metadata) values.push(...Object.values(metadata.getAll()).flat().filter(value=>typeof value==='string'));
       if (await pdf.getAttachments()) flags.add('PDF_ATTACHMENT');
+      if (await pdf.getJSActions()) flags.add('PDF_DOCUMENT_ACTION');
+      const openAction=await pdf.getOpenAction();
+      if(openAction && !openAction.dest) flags.add('PDF_DOCUMENT_ACTION');
     }
   } catch (error) { throw new Error(error.message==='PDF_LIMIT'?'PDF_LIMIT':'PDF_UNREADABLE'); }
   finally { await task.destroy(); }
@@ -106,9 +114,20 @@ const styleRows = cv => [ [{text:cv.name,style:'name'}, {text:cv.title,style:'ti
 
 async function renderPdf(cv) {
   const [width,height]=sizes[cv.paper], margin=49;
+  const fonts={};
+  const glyphFonts={};
+  const {create}=require('fontkit');
+  for (const [name,file] of Object.entries({normal:'400-normal',bold:'700-normal',boldItalic:'700-italic'})) {
+    fonts[name]=await readFile(join(fontRoot,'files',`noto-sans-latin-${file}.woff`));
+    glyphFonts[name]=create(fonts[name]);
+  }
+  const groups=styleRows(cv);
+  for(const {text,style} of groups.flat()) {
+    if([...text].some(letter=>!glyphFonts[metrics[style][2]].hasGlyphForCodePoint(letter.codePointAt(0)))) throw new Error('UNSUPPORTED_GLYPH');
+  }
   const pdf=new PDFDocument({size:[width,height],margin,bufferPages:true,info:{Title:'Curriculum Vitae',Creator:'CV Creator'}});
   const stream=new Promise((resolve,reject)=>{const chunks=[];pdf.on('data',chunk=>chunks.push(chunk));pdf.once('end',()=>resolve(Buffer.concat(chunks)));pdf.once('error',reject);});
-  for (const [name,file] of Object.entries({normal:'400-normal',bold:'700-normal',boldItalic:'700-italic'})) pdf.registerFont(name,await readFile(join(fontRoot,'files',`noto-sans-latin-${file}.woff`)));
+  for (const [name,data] of Object.entries(fonts)) pdf.registerFont(name,data);
   let y=margin,pages=1;
   const configure=({style}, extra=0)=>{
     const [size,space,font]=metrics[style];
@@ -117,7 +136,7 @@ async function renderPdf(cv) {
     return {space,indent,width:width-2*margin-indent,align:['name','title','contact'].includes(style)?'center':'left',lineGap:2, extra};
   };
   const rowHeight=row=>{const opt=configure(row);return pdf.heightOfString(row.text,opt)+opt.space;};
-  for (const group of styleRows(cv)) {
+  for (const group of groups) {
     const groupHeight=group.reduce((acc,row)=>acc+rowHeight(row),0)+7;
     const nextPage=()=>{pdf.addPage();pages++;y=margin;};
     if (y+groupHeight>height-margin && y>margin) nextPage();
@@ -182,6 +201,11 @@ export async function exportCv(input,outputDir,baseName,{forbidden=[]}={}) {
   if(typeof baseName!=='string'||!/^[a-z\d][a-z\d_-]{0,95}$/i.test(baseName)||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(baseName)) throw new Error('INVALID_OUTPUT_NAME');
   const directory=await realpath(outputDir);
   if (!(await stat(directory)).isDirectory()) throw new Error('OUTPUT_DIRECTORY_REQUIRED');
+  const scriptRoot=await realpath(fileURLToPath(new URL('../',import.meta.url)));
+  const layout=await stat(join(scriptRoot,'skills','cv-creator')).catch(error=>{ if(error.code!=='ENOENT') throw error; return null; });
+  const skillRoot=layout?.isDirectory()?await realpath(join(scriptRoot,'skills','cv-creator')):scriptRoot;
+  const rel=relative(skillRoot,directory);
+  if(rel!=='..'&&!rel.startsWith(`..${sep}`)&&!isAbsolute(rel)) throw new Error('OUTPUT_OUTSIDE_SKILL');
   const cv=prepareCv(input,{forbidden});
   const {bytes,pages}=await renderPdf(cv);
   const word=await renderDocx(cv);

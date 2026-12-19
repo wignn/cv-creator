@@ -55,6 +55,7 @@ export function checkText(fields, forbidden = []) {
   for (const field of fields) {
     const text = normalized(field).toLowerCase();
     if (/(?:\b(?:https?|ftp|file|ssh):\s*\/\/|\b(?:mailto|tel|javascript):|\bwww\.|\]\s*\(|<\s*a\b)/iu.test(text)) issues.add('LINK');
+    if (/(?:\b(?:pr|pull request|commit)\s*#?\s*(?:\d{1,9}|[a-f\d]{7,40})\b|\bgithub\s*:\s*@?\S+|(?:^|\s)@[a-z\d][a-z\d-]{1,38}\b)/iu.test(text)) issues.add('SOURCE_MARKER');
     const withoutEmail = text.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, ' ');
     for (const match of withoutEmail.matchAll(/(?<![\w.-])(?:[a-z\d](?:[a-z\d-]{0,62})\.)+[a-z]{2,24}(?=$|[\s.,/?:#!()\[\]"'<>;])/gi)) {
       if (!technology.has(match[0]) || /[/#?]/.test(withoutEmail[match.index + match[0].length] ?? '')) issues.add('LINK');
@@ -72,13 +73,13 @@ export function checkText(fields, forbidden = []) {
 }
 
 export function approveProject(decision) {
-  if (!decision || decision.confirmed !== true || !Array.isArray(decision.destinations) || !decision.destinations.includes('cv') || (decision.privateSource && decision.disclosureApproved !== true)) return null;
+  if (!decision || decision.confirmed !== true || typeof decision.privateSource !== 'boolean' || !Array.isArray(decision.destinations) || !decision.destinations.includes('cv') || (decision.privateSource && decision.disclosureApproved !== true)) return null;
   const { id, wording } = decision;
   if (typeof id !== 'string' || !idPattern.test(id) || !wording) return null;
   const { title, period, contribution, technologies, outcome } = wording;
   const nonempty = value => typeof value === 'string' && Boolean(value.trim());
   if (!nonempty(title) || !nonempty(contribution) || !Array.isArray(technologies) || !technologies.every(nonempty) || [period, outcome].some(value => value !== undefined && !nonempty(value))) return null;
   const values = [title, contribution, ...technologies, ...[period, outcome].filter(value => value !== undefined)];
-  if (checkText(values, decision.forbidden).length || values.some(value => /\S@\S/u.test(value))) return null;
+  if (/^[\w.-]+\/[\w.-]+$/u.test(title.trim()) || checkText(values, decision.forbidden).length || values.some(value => /\S@\S/u.test(value))) return null;
   return { id, title, contribution, technologies: [...technologies], ...(period === undefined ? {} : { period }), ...(outcome === undefined ? {} : { outcome }) };
 }

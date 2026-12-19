@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { exportCv, inspectArtifact, importCv } from '../skills/cv-creator/scripts/documents.mjs';
+import { exportCv, inspectArtifact, importCv } from '../scripts/documents.mjs';
 import PDFDocument from 'pdfkit';
 import { Document, Packer, Paragraph, ExternalHyperlink, TextRun } from 'docx';
 
@@ -29,6 +29,15 @@ test('all templates generate readable, link-free bilingual documents in a moved 
   await assert.rejects(exportCv({...data, template:'ats-classic',confirmed:false},dir,'unapproved'), /CONFIRMATION/);
   await assert.rejects(exportCv({...data, template:'ats-classic'},dir,'ats-classic-en-0'), /EEXIST/);
   assert.equal((await readdir(dir)).length,32);
+});
+
+test('export does not silently lose a glyph or write into the skill installation', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'cv glyph '));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const cv={...data,template:'ats-classic'};
+  await assert.rejects(exportCv({...cv,name:'Sample 山田'},dir,'unsupported'), /UNSUPPORTED_GLYPH/);
+  await assert.rejects(exportCv(cv,new URL('../skills/cv-creator/',import.meta.url),'inside-skill'), /OUTSIDE_SKILL/);
+  assert.deepEqual(await readdir(dir),[]);
 });
 
 function pdfFixture(kind) {

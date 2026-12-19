@@ -1,64 +1,95 @@
 # CV Creator
 
-Agent Skill untuk membuat, mengaudit, dan menyesuaikan CV yang rapi dalam bahasa Indonesia atau Inggris. Pilih **ATS Classic**, **Tech & Engineering**, **Corporate & Operations**, atau **Creative Portfolio**. Ekspor PDF dengan teks yang bisa disalin dan DOCX yang bisa diedit. ATS Classic mengikuti struktur referensi satu kolom; pilih Legal untuk proporsi contoh atau A4 untuk lamaran umum. Tidak ada janji lolos ATS.
+CV Creator is an Agent Skill for writing, reviewing, and tailoring professional CVs in English or Indonesian. It imports text, text-based PDFs, and DOCX files, then exports an approved draft as a searchable PDF and an editable Word document. Document import and export run locally.
 
-## Build paket lokal
+Choose from **ATS Classic** for job portals, **Tech & Engineering** for technical roles, **Corporate & Operations** for business roles, and **Creative Portfolio** for selected work and short case studies. ATS Classic uses a single-column layout. Choose A4 for general applications or US Legal to match the reference layout. A readable layout does not guarantee how a particular applicant tracking system will process a CV.
 
-Butuh Node.js **22.13+ (seri 22)** atau **24.x**. Hanya tahap menyiapkan dependensi pengembangan yang memakai npm registry. Paket portabel menyertakan dependensi dan font yang dipakai; pembacaan dokumen dan ekspor berjalan lokal.
+## Quick start
 
-```sh
-npm ci --ignore-scripts
-npm test
-npm run build
+**Requirements:** your agent CLI and [Node.js](https://nodejs.org/) 22.13+ (22.x) or 24.x for document import and export. GitHub MCP is optional. Claude Code and Codex may use Git behind the scenes, but you do not need to run `git clone`, `npm install`, or a build.
+
+Install from the prebuilt [`install` branch](https://github.com/wignn/cv-creator/tree/install), not from `main`, which contains the source. If the branch is not yet available, the packages have not been published; see [Build and publish](#build-and-publish) for the maintainer workflow.
+
+### Claude Code: add the marketplace, then install the plugin
+
+In any Claude Code session, run:
+
+```text
+/plugin marketplace add https://github.com/wignn/cv-creator.git#install
+/plugin install cv-creator@cv-creator-marketplace
 ```
 
-`dist/` memuat `cv-creator-0.1.0.zip`, checksum, folder `portable/`, dan paket `claude/`, `codex/`, `agy/`. Untuk rebuild tanpa menimpa paket lama, jalankan `node packaging/build.mjs <folder-baru>`. Ekstrak ZIP di folder kosong. Jangan gunakan versi yang belum diperiksa dari sumber tak dipercaya.
-
-## Instalasi portabel
-
-Dari folder `dist/portable/` atau arsip yang diekstrak:
+Or use the equivalent commands from your terminal:
 
 ```sh
-node install.mjs doctor --target all --scope project --root "PATH_PROYEK"
-node install.mjs install --target all --scope project --root "PATH_PROYEK"
-node install.mjs install --target all --scope project --root "PATH_PROYEK" --apply
+claude plugin marketplace add "https://github.com/wignn/cv-creator.git#install"
+claude plugin install cv-creator@cv-creator-marketplace
 ```
 
-Tanpa `--apply`, installer hanya menampilkan tujuan. Untuk scope pengguna gunakan `--scope user` tanpa `--root`. Pilihan target: `claude`, `codex`, `opencode`, `opencode2`, `agy`, `gemini`, `copilot`, `shared`, `all`. `all` membuat dua salinan: `.claude/skills/cv-creator` dan `.agents/skills/cv-creator`. Folder `.agents/skills` juga terlihat oleh host lain yang mendukungnya. Tidak perlu administrator, symlink, MCP, atau modifikasi konfigurasi host. Alternatif manual: salin seluruh folder skill, termasuk dependensinya, ke salah satu jalur di bawah.
+Start a new Claude Code session and run `/cv-creator:cv-creator`.
 
-| Host | Folder proyek / di bawah home untuk `--scope user` | Cara pakai di sesi baru |
-|---|---|---|
-| Claude Code | `.claude/skills/cv-creator` | `/cv-creator` |
-| Codex | `.agents/skills/cv-creator` | `/skills` atau `$cv-creator` |
-| OpenCode / OpenCode 2 | `.agents/skills/cv-creator` | Minta agen memuat skill `cv-creator` |
-| Antigravity CLI (`agy`) | `.agents/skills/cv-creator` | Pilih skill dari menu atau minta agen memuatnya |
-| Gemini CLI / Copilot lokal | `.agents/skills/cv-creator` | Jalur tambahan, uji penemuan pada versi yang dipakai |
-
-Untuk **update** atau **uninstall**, ganti kata `install` dengan tindakan yang sesuai dan gunakan root/scope yang sama. Jika folder bersama masih dipakai target lain, uninstall satu target tidak menghapus isinya. `doctor` melihat inventaris dan beberapa sumber yang dapat menimpa skill, bukan membuktikan aktivasi. Jika muncul `LOCAL_EDIT`, cadangkan perubahan dahulu. Jika muncul `RECOVERY_REQUIRED`, jangan hapus `pending.json`, stage, atau backup; lihat jurnal di `.cv-creator/installer/` untuk tujuan dan salinan sebelum memulihkan. Untuk CV dan profil simpan di luar folder instalasi.
-
-### Paket native (opsional)
-
-- Claude Code: `claude plugin validate --strict ./dist/claude`, lalu `claude --plugin-dir ./dist/claude`. Untuk instalasi persisten, tambahkan `dist/claude` sebagai marketplace lokal dan pilih `cv-creator@cv-creator-local`.
-- Codex: `codex plugin marketplace add ./dist/codex`, lalu pilih `cv-creator` dari marketplace `cv-creator-local` memakai petunjuk `codex plugin add --help` CLI Anda.
-- Antigravity: `agy plugin validate --strict ./dist/agy`, lalu `agy plugin install ./dist/agy`.
-- Jangan pasang skill langsung dan paket native yang sama bersamaan. Jika satu host atau versi tidak menemukan paket native, gunakan jalur portabel. Dukungan aktif bergantung pada versi host, izin tool dan konfigurasi model.
-
-## Penggunaan
-
-> Pakai cv-creator untuk membuat CV Backend Developer dalam bahasa Inggris. Dari riwayat yang saya tempel, pilih pengalaman relevan. Gunakan GitHub MCP hanya untuk referensi proyek publik yang saya tunjuk. Jangan masukkan tautan ke CV. Tunjukkan draf sebelum ekspor.
-
-GitHub MCP **opsional**. Gunakan konektor read-only milik host. Jika tidak tersedia, berikan README atau uraian proyek. Tautan yang diberikan hanya untuk referensi. Konfirmasi kontribusi pribadi, angka dan redaksi sebelum dipakai. Proyek privat tidak dibaca tanpa izin spesifik dan tidak dipakai tanpa izin pengungkapan. Tidak ada clone, perubahan repo, atau eksekusi kode referensi. Skrip lokal tidak mengirim CV ke jaringan; host AI tetap dapat memproses teks sesuai pengaturannya.
-
-Untuk mengekspor tanpa agen dari proyek ini (setelah `npm ci`) atau dari direktori `portable`:
+### Antigravity CLI (`agy`): install the plugin
 
 ```sh
-node skills/cv-creator/scripts/cv.mjs preview examples/backend-id.json
-node skills/cv-creator/scripts/cv.mjs export examples/backend-id.json "PATH_FOLDER_OUTPUT" cv-backend-v01
-node skills/cv-creator/scripts/cv.mjs check "PATH_FOLDER_OUTPUT/cv-backend-v01.pdf"
+agy plugin install https://github.com/wignn/cv-creator/tree/install
+agy plugin list
 ```
 
-Folder output harus sudah ada. Untuk format masukan, lihat [panduan ekspor](skills/cv-creator/references/export.md). Ekspor menolak draf tanpa persetujuan, tautan terdeteksi, dan nama berkas yang sudah dipakai. PDF menggunakan font tertanam Noto Sans; untuk hasil DOCX yang paling mirip, gunakan Noto Sans. Aplikasi Word lain dapat memakai font pengganti dan menghasilkan paginasi berbeda.
+Start a new Antigravity session and select `cv-creator` from the skill menu or ask the agent to use it.
 
-## Verifikasi
+### Codex CLI: add the marketplace, then install the plugin
 
-`npm test` menguji aturan pemilihan dan privasi, 16 pasangan PDF/DOCX (empat template, dua bahasa, dua panjang), inspeksi tautan tersembunyi, dan installer di folder sementara. Ini bukan pengujian ATS maupun bukti percakapan berhasil di semua host. Lihat [matriks pengujian](docs/verification.md) di repositori untuk status uji aktual.
+```sh
+codex plugin marketplace add https://github.com/wignn/cv-creator.git --ref install
+codex plugin add cv-creator@cv-creator-marketplace
+```
+
+Start a new Codex session and select the skill through `/skills` or the `$` picker.
+
+### OpenCode, OpenCode 2, and other Agent Skills hosts
+
+Use the portable package instead of a native plugin. The following command installs into the project where you want to use the skill, which can be different from the cloned repository. Replace `<path-to-project>` with an existing directory:
+
+```sh
+node dist/portable/install.mjs install --target opencode --scope project --root "<path-to-project>" --apply
+```
+
+Use `--target opencode2` for `opencode2`. Start the agent in the target project and ask it to use `cv-creator`. OpenCode discovery and activation have not been tested in a live session. Gemini CLI and local VS Code Copilot sessions are additional portable targets, not verified integrations.
+
+## Portable installation options
+
+The build also creates `dist/cv-creator-0.1.0.zip` and its SHA-256 checksum. If you extract this **generated** ZIP, use `node install.mjs` instead of `node dist/portable/install.mjs` in the examples below. To see the destinations without changing any files, omit `--apply`:
+
+```sh
+node dist/portable/install.mjs install --target all --scope project --root "<path-to-project>"
+node dist/portable/install.mjs install --target all --scope project --root "<path-to-project>" --apply
+```
+
+Use `--scope user` without `--root` to install under your home directory. `--target all` installs two copies, under `.claude/skills/cv-creator` and `.agents/skills/cv-creator`. Hosts that share `.agents/skills` can see the same copy. Choose either the native or portable route for each host to avoid duplicate skills. For manual installation, copy the entire generated `dist/portable/skills/cv-creator` folder, including its dependencies, into the skill directory your host reads.
+
+For portable installs, replace `install` with `doctor`, `update`, or `uninstall`, using the same target and scope. Updates and uninstalls need `--apply`. The installer refuses to overwrite unmanaged or locally modified copies. A failed transaction that reports `RECOVERY_REQUIRED` needs manual recovery: inspect the journal and backups under `.cv-creator/installer/` before retrying. Keep your CVs outside the installation directory.
+
+## Create a CV
+
+After loading the skill, try:
+
+> Create a one-page English CV for a Backend Developer role. Use the experience I provide and prioritize work relevant to the job description. Use the GitHub repositories I specify only as project references. Keep source links out of the CV, show me the draft, and wait for approval before exporting PDF and DOCX.
+
+**GitHub MCP is optional.** Use your host's read-only GitHub connector, or paste a README excerpt or project description. GitHub and portfolio URLs help identify relevant projects; the CV includes confirmed project descriptions and personal contributions, not the URLs or hyperlinks. Private repositories require specific permission to read and separate approval for any wording used in the CV. The skill does not write to GitHub or run repository code. The local exporter makes no network calls; the AI host may still process conversation text according to its settings.
+
+### Export without an AI session
+
+From the cloned repository, after building:
+
+```sh
+mkdir cv-output
+node dist/portable/skills/cv-creator/scripts/cv.mjs preview examples/backend-id.json
+node dist/portable/skills/cv-creator/scripts/cv.mjs export examples/backend-id.json cv-output cv-backend-v01
+node dist/portable/skills/cv-creator/scripts/cv.mjs check cv-output/cv-backend-v01.pdf
+```
+
+The example uses synthetic data. Replace it with your approved draft JSON when you are ready. See the [input format and export guide](skills/cv-creator/references/export.md). The exporter will not overwrite existing files. PDF export requires characters covered by the bundled font; Word pagination may vary by application and installed fonts.
+
+## Tests and license
+
+Run `npm test` to check portable installation, data validation, PDF and DOCX export, and reference-link filtering. Native installation was tested on Windows in temporary profiles for Claude Code, Antigravity, and Codex. Live GitHub MCP and end-to-end model sessions were not tested. See [LICENSE](LICENSE) for the repository's license terms.
